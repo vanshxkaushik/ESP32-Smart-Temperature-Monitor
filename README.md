@@ -84,7 +84,7 @@ If Wokwi reports `DHTesp.h` missing, check the library name in Step 1. If the se
 | Green LED | GPIO 27 → 220 Ω resistor → LED anode. LED cathode → ground. |
 | Slide switch | Center terminal to GPIO 32, one outer terminal to ground, and the other outer terminal left open. The program enables GPIO 32's internal pull-up. |
 
-1. Install **Arduino IDE**. From Boards Manager, install **esp32 by Espressif Systems**, then select **ESP32 Dev Module** for a generic ESP32 DevKit and choose its serial port. Install **DHT sensor library for ESPx** from Library Manager. [Espressif Arduino setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html)
+1. Install **Arduino IDE**. From Boards Manager, install the **esp32** board package, then select **ESP32 Dev Module** for a generic ESP32 DevKit and choose its serial port. Install **DHT sensor library for ESPx** from Library Manager. [ESP32 board setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html)
 2. Install Python 3 if needed. From PowerShell in the project folder, run the live receiver. It uses Python's standard library and creates a local SQLite database.
 
    ```powershell
@@ -97,19 +97,3 @@ If Wokwi reports `DHTesp.h` missing, check the library name in Step 1. If the se
 4. Upload the sketch. Open Arduino IDE's Serial Monitor at **115200 baud**. Once connected, check for `HTTP DELIVERY` in the log and new readings in the dashboard. The dashboard refreshes every three seconds. If Windows Firewall prompts about Python, allow it only on your private network if you want the ESP32 to reach it.
 5. Flip the switch to interrupt Wi-Fi and repeat Step 3. To test a receiver outage, stop Python with **Ctrl+C** while Wi-Fi stays on. The firmware keeps pending readings if a request fails. Restart Python and watch delivery resume. The receiver stores a retried reading once even when the same request arrives twice.
 6. After a Wi-Fi outage, you can paste the physical ESP32's `RECOVERY` line into the dashboard to see the totals. Click **Resume live readings** to return to the HTTP receiver.
-
-## Show it in a VVDN interview
-
-Record a short demo that shows **29°C → 32°C → switch Wi-Fi off → readings queue → switch Wi-Fi on → queued readings arrive**. Show the red and green LEDs, the reading numbers in the log, and the dashboard's recovery totals. State whether you ran the simulator or a real device.
-
-In the recorded Wokwi run, readings **#5, #6, and #7** arrived in order. The dashboard shows **3 delivered**, **0 dropped**, and **8.2 seconds** from connection loss to an empty queue. The total depends on how long you leave the switch off.
-
-In a separate Wokwi test, the longer outage filled the 24-reading buffer and dropped the two oldest readings, **#8 and #9**. The ESP32 delivered the rest in order, along with new readings taken while the queue drained. The report showed **27 delivered**, **2 dropped**, and **73.6 seconds** total.
-
-Practice this explanation in your own words. “I built a small temperature monitor with an ESP32. It keeps warning locally if the network drops. I used a numbered queue to check that readings came back in order and tested the alert at the exact threshold.”
-
-## Share it as a GitHub project
-
-1. Create an empty repository named `esp32-smart-temperature-monitor`. Choose **Public** if you want someone at VVDN to open the link without requesting access. [Create a GitHub repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository)
-2. Upload `README.md`, `.gitignore`, `esp32_temperature_monitor/`, `dashboard/`, and `docs/`. Keep the folder structure and use the original Wi-Fi settings from this project. [Upload project files](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository)
-3. Add the repository link to your résumé. In your interview, open the dashboard with **Show recorded demo** first, then use Wokwi to show the switch and red LED in action.
