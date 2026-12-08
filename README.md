@@ -4,6 +4,8 @@ Build a small device that checks the temperature and humidity every 2.5 seconds.
 
 > **Start with the recorded demo.** Open the [dashboard](dashboard/index.html) in your browser and click **Show recorded demo** to see the 32°C alert and three recovered readings from the Wokwi test.
 
+[Download the captioned demo video (MP4)](https://github.com/vanshxkaushik/ESP32-Smart-Temperature-Monitor/releases/download/v1.0.0/esp32-temperature-monitor-demo.mp4) · [Download the source code (ZIP)](https://github.com/vanshxkaushik/ESP32-Smart-Temperature-Monitor/releases/download/v1.0.0/esp32-temperature-monitor-source.zip)
+
 To run the circuit yourself, start with Step 1. You only need a browser and a text editor.
 
 ![Dashboard showing the temperature alert, outage recovery results, and recovered readings](docs/dashboard-demo.png)
