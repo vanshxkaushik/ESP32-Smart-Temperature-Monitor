@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "author": "ESP32 Smart Temperature Monitor",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-esp32-devkit-v1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "sensor", "top": -63, "left": 195, "attrs": { "temperature": "25", "humidity": "45" } },
+    { "type": "wokwi-resistor", "id": "pullup", "top": 40, "left": 208, "attrs": { "value": "10000" } },
+    { "type": "wokwi-led", "id": "alert", "top": -50, "left": -164, "attrs": { "color": "red", "label": "Temperature alert" } },
+    { "type": "wokwi-resistor", "id": "alertR", "top": 29, "left": -134, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "wifi", "top": 58, "left": -164, "attrs": { "color": "green", "label": "Wi-Fi connected" } },
+    { "type": "wokwi-resistor", "id": "wifiR", "top": 137, "left": -134, "attrs": { "value": "220" } },
+    { "type": "wokwi-slide-switch", "id": "outage", "top": -40, "left": -105, "attrs": {} }
+  ],
+  "connections": [
+    [ "esp:3V3", "sensor:VCC", "red", [ "h45", "v-20" ] ],
+    [ "esp:GND.1", "sensor:GND", "black", [ "h55", "v-55" ] ],
+    [ "esp:D15", "sensor:SDA", "green", [ "h30", "v-35" ] ],
+    [ "pullup:1", "sensor:VCC", "red", [ "v-13" ] ],
+    [ "pullup:2", "sensor:SDA", "green", [ "v-11" ] ],
+    [ "esp:D26", "alertR:2", "red", [ "h-20", "v-32" ] ],
+    [ "alertR:1", "alert:A", "red", [ "v-12" ] ],
+    [ "alert:C", "esp:GND.2", "black", [ "v18", "h-55", "v177", "h77" ] ],
+    [ "esp:D27", "wifiR:2", "green", [ "h-32", "v41" ] ],
+    [ "wifiR:1", "wifi:A", "green", [ "v-13" ] ],
+    [ "wifi:C", "esp:GND.2", "black", [ "v18", "h-52", "v62", "h77" ] ],
+    [ "outage:2", "esp:D32", "orange", [ "v11", "h34", "v48" ] ],
+    [ "outage:3", "esp:GND.2", "black", [ "v7", "h34", "v162" ] ],
+    [ "esp:TX0", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX0", "$serialMonitor:TX", "", [] ]
+  ],
+  "serialMonitor": { "display": "always" },
+  "dependencies": {}
+}

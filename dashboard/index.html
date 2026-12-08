@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32 Temperature Monitor</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #182823; background: #f2f6f3; }
+    body { margin: 0; }
+    main { max-width: 900px; padding: 2rem 1.25rem 3rem; margin: auto; }
+    h1 { font-size: clamp(1.8rem, 4vw, 2.9rem); line-height: 1.12; margin: 0 0 0.45rem; letter-spacing: -0.035em; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+    p { margin: 0 0 0.7rem; }
+    .panel, .summary div { border: 1px solid #d4e2db; border-radius: 12px; background: #fff; padding: 1rem; }
+    .panel { margin-top: 1rem; }
+    .demo-callout { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1.25rem 0 0.9rem; padding: 1rem 1.25rem; border: 1px solid #8bbcac; border-radius: 12px; background: #dfefe7; }
+    .demo-callout p { flex: 1 1 19rem; margin: 0; color: #264b3e; }
+    .demo-callout button { margin: 0; padding: 0.75rem 1.1rem; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 1.25rem 0 0; }
+    .summary dt, #source, #recovery-help, #log-help, #log-status { color: #425b51; }
+    .summary dd { margin: 0.15rem 0 0; font-size: clamp(1rem, 3vw, 1.65rem); font-weight: 700; }
+    .hot { color: #a03624; }
+    .normal { color: #17614c; }
+    .panel .summary { margin-top: 0.85rem; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; text-align: left; }
+    th, td { padding: 0.55rem 0.7rem; border-bottom: 1px solid #e5ede9; white-space: nowrap; }
+    th { background: #edf4f0; }
+    tbody tr:last-child td { border-bottom: 0; }
+    textarea { box-sizing: border-box; display: block; width: 100%; min-height: 6.5rem; border: 1px solid #879e93; border-radius: 6px; padding: 0.6rem; font: 0.9rem/1.5 ui-monospace, monospace; }
+    button { color: white; background: #185b49; border: 0; border-radius: 6px; padding: 0.62rem 0.9rem; margin: 0.65rem 0.35rem 0.4rem 0; font: inherit; font-weight: 650; cursor: pointer; }
+    button:hover { background: #0f4838; }
+    :focus-visible { outline: 3px solid #2773a8; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ESP32 Temperature Monitor</h1>
+    <div class="demo-callout">
+      <p id="demo-help">See the 32°C alert and the three readings recovered after a simulated Wi-Fi outage.</p>
+      <button id="show-demo" type="button" aria-describedby="demo-help">Show recorded demo</button>
+    </div>
+    <p id="source" role="status"></p>
+
+    <dl class="summary" aria-label="Latest reading">
+      <div><dt>Temperature</dt><dd id="temperature">—</dd></div>
+      <div><dt>Humidity</dt><dd id="humidity">—</dd></div>
+      <div><dt>Alert</dt><dd id="alert">—</dd></div>
+    </dl>
+
+    <section class="panel" id="recovery" aria-labelledby="recovery-heading" hidden>
+      <h2 id="recovery-heading">Last outage recovery</h2>
+      <p id="recovery-help">Measured from connection loss until the waiting list was empty.</p>
+      <dl class="summary">
+        <div><dt>Delivered</dt><dd id="recovery-delivered"></dd></div>
+        <div><dt>Dropped</dt><dd id="recovery-dropped"></dd></div>
+        <div><dt>Total time</dt><dd id="recovery-time"></dd></div>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="readings-heading">
+      <h2 id="readings-heading">Recent readings</h2>
+      <p id="empty">Try the recorded demo, load your own Wokwi log, or connect a device.</p>
+      <div class="table-scroll" id="reading-table" hidden>
+        <table>
+          <thead><tr><th scope="col">Reading</th><th scope="col">Device time</th><th scope="col">Temperature</th><th scope="col">Humidity</th><th scope="col">Alert</th><th scope="col">Received</th></tr></thead>
+          <tbody id="readings"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="log-heading">
+      <h2 id="log-heading">Load a Wokwi log</h2>
+      <p id="log-help">Copy the serial monitor output after reconnecting Wi-Fi. Paste it below to see the delivered readings.</p>
+      <textarea id="log" aria-label="Wokwi serial monitor output" aria-describedby="log-help"></textarea>
+      <button id="load" type="button">Load readings</button>
+      <button id="resume" type="button" hidden>Resume live readings</button>
+      <p id="log-status" role="status"></p>
+    </section>
+  </main>
+
+  <script id="recorded-log" type="text/plain">
+Wi-Fi connected. Pending: 0
+READ #1 | 25.0 C | 45.0% RH | NORMAL | Pending: 1
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":1,"uptime_ms":3104,"temperature_c":25.0,"humidity_pct":45.0,"alert":false}
+READ #2 | 29.0 C | 45.0% RH | NORMAL | Pending: 1
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":2,"uptime_ms":5613,"temperature_c":29.0,"humidity_pct":45.0,"alert":false}
+READ #3 | 30.0 C | 45.0% RH | HIGH TEMPERATURE | Pending: 1
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":3,"uptime_ms":8122,"temperature_c":30.0,"humidity_pct":45.0,"alert":true}
+READ #4 | 31.0 C | 45.0% RH | HIGH TEMPERATURE | Pending: 1
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":4,"uptime_ms":10631,"temperature_c":31.0,"humidity_pct":45.0,"alert":true}
+Wi-Fi switched OFF. Readings will be queued.
+Wi-Fi disconnected.
+READ #5 | 32.0 C | 45.0% RH | HIGH TEMPERATURE | Pending: 1
+READ #6 | 32.0 C | 45.0% RH | HIGH TEMPERATURE | Pending: 2
+READ #7 | 32.0 C | 45.0% RH | HIGH TEMPERATURE | Pending: 3
+Wi-Fi connected. Pending: 3
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":5,"uptime_ms":13140,"temperature_c":32.0,"humidity_pct":45.0,"alert":true}
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":6,"uptime_ms":15646,"temperature_c":32.0,"humidity_pct":45.0,"alert":true}
+SERIAL DELIVERY {"device":"100100c40a24","boot":"45282742c34dc67d","sequence":7,"uptime_ms":18152,"temperature_c":32.0,"humidity_pct":45.0,"alert":true}
+RECOVERY {"delivered":3,"dropped":0,"elapsed_ms":8234}
+  </script>
+  <script>
+    const element = (id) => document.getElementById(id);
+    const canUseServer = location.protocol !== "file:";
+    let useLive = canUseServer;
+    let liveRequest = 0;
+
+    function setSource(message) {
+      if (element("source").textContent !== message) {
+        element("source").textContent = message;
+      }
+    }
+
+    function display(readings) {
+      const latest = readings[0];
+      element("temperature").textContent = latest ? `${latest.temperature_c.toFixed(1)} °C` : "—";
+      element("humidity").textContent = latest ? `${latest.humidity_pct.toFixed(1)}%` : "—";
+      element("alert").textContent = latest ? (latest.alert ? "High temperature" : "Normal") : "—";
+      element("alert").className = latest ? (latest.alert ? "hot" : "normal") : "";
+      element("empty").hidden = readings.length > 0;
+      element("reading-table").hidden = readings.length === 0;
+
+      const table = element("readings");
+      table.replaceChildren();
+      for (const reading of readings) {
+        const row = table.insertRow();
+        const values = [
+          `#${reading.sequence}`,
+          `${(reading.uptime_ms / 1000).toFixed(1)} s`,
+          `${reading.temperature_c.toFixed(1)} °C`,
+          `${reading.humidity_pct.toFixed(1)}%`,
+          reading.alert ? "High" : "Normal",
+          reading.received_at ? new Date(reading.received_at).toLocaleTimeString() : "Serial log",
+        ];
+        for (const value of values) {
+          row.insertCell().textContent = value;
+        }
+      }
+    }
+
+    async function refreshLive() {
+      if (!useLive) return;
+      const request = ++liveRequest;
+      try {
+        const response = await fetch("/api/readings", { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (useLive && request === liveRequest) {
+          display(data.readings);
+          setSource(data.readings.length ? "Live receiver · latest 100 readings" : "Live receiver · waiting for the ESP32");
+        }
+      } catch {
+        if (useLive && request === liveRequest) setSource("Cannot reach the live receiver. Retrying…");
+      }
+    }
+
+    function parseLog(text) {
+      const readings = new Map();
+      for (const line of text.split(/\r?\n/)) {
+        const match = line.match(/SERIAL DELIVERY (\{.*\})\s*$/);
+        if (!match) continue;
+        try {
+          const reading = JSON.parse(match[1]);
+          if (typeof reading.device !== "string" || typeof reading.boot !== "string" ||
+              !Number.isInteger(reading.sequence) || !Number.isInteger(reading.uptime_ms) ||
+              !Number.isFinite(reading.temperature_c) || !Number.isFinite(reading.humidity_pct) ||
+              typeof reading.alert !== "boolean") continue;
+          const key = `${reading.device}/${reading.boot}/${reading.sequence}`;
+          readings.set(key, reading);
+        } catch {
+          // An incomplete line can be left out of a pasted log.
+        }
+      }
+      return [...readings.values()].reverse();
+    }
+
+    function lastRecovery(text) {
+      for (const line of text.split(/\r?\n/).reverse()) {
+        if (!line.startsWith("RECOVERY ")) continue;
+        try {
+          const report = JSON.parse(line.slice("RECOVERY ".length));
+          const values = [report?.delivered, report?.dropped, report?.elapsed_ms];
+          if (values.every((value) => Number.isInteger(value) && value >= 0 && value <= 0xffffffff)) {
+            return report;
+          }
+        } catch {
+          // An incomplete report does not affect the rest of the log.
+        }
+      }
+      return null;
+    }
+
+    function displayRecovery(report) {
+      element("recovery").hidden = !report;
+      if (!report) return;
+      element("recovery-delivered").textContent = report.delivered;
+      element("recovery-dropped").textContent = report.dropped;
+      element("recovery-time").textContent = `${(report.elapsed_ms / 1000).toFixed(1)} s`;
+    }
+
+    function showLog(text, source) {
+      const readings = parseLog(text);
+      const report = lastRecovery(text);
+      if (readings.length === 0 && !report) {
+        element("log-status").textContent = "No valid readings or recovery report found. Copy complete SERIAL DELIVERY or RECOVERY lines.";
+        return;
+      }
+      useLive = false;
+      setSource(source);
+      displayRecovery(report);
+      display(readings.slice(0, 100));
+      if (readings.length === 0) {
+        element("log-status").textContent = "Loaded the recovery report.";
+      } else {
+        element("log-status").textContent = readings.length > 100
+          ? `Loaded ${readings.length} readings. Showing the latest 100.`
+          : `Loaded ${readings.length} ${readings.length === 1 ? "reading" : "readings"}.`;
+      }
+      element("resume").hidden = !canUseServer;
+    }
+
+    element("show-demo").addEventListener("click", () => {
+      const recorded = element("recorded-log").textContent.trim();
+      element("log").value = recorded;
+      showLog(recorded, "Recorded Wokwi demo · simulated Wi-Fi outage");
+    });
+
+    element("load").addEventListener("click", () => {
+      showLog(element("log").value, "Wokwi serial log · imported snapshot");
+    });
+
+    element("resume").addEventListener("click", () => {
+      useLive = true;
+      element("resume").hidden = true;
+      displayRecovery(null);
+      element("log-status").textContent = "";
+      display([]);
+      setSource("Connecting to the live receiver…");
+      refreshLive();
+    });
+
+    if (canUseServer) {
+      setSource("Connecting to the live receiver…");
+      refreshLive();
+      setInterval(refreshLive, 3000);
+    } else {
+      setSource("Wokwi serial log · waiting for an import");
+    }
+  </script>
+</body>
+</html>
